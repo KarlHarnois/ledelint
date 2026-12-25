@@ -1,9 +1,9 @@
 (use command ledelint ledelint-spec matches->ledelint)
-(use knave-commandant ->environment parse-args-from)
+(use knave-commandant ->env parse-args-from)
 
 (defn path-after (texts)
   (map-ok (parse-args-from ledelint
-                           (->environment :variables (vec))
+                           (->env :vars (vec))
                            (collect (map (iter texts)
                                       (fn (text) (str (deref text))))))
           command->path))
