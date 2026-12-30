@@ -2,6 +2,6 @@
   :knave "0.22.0"
   (libraries
     (knave-commandant :git "https://github.com/KarlHarnois/knave-commandant"
-                      :rev "28751e03d873f9300c0aecbc6e7d82608b6bdc7d"))
+                      :rev "131e614641162617ab0536739eea64a1b2656fd6"))
   (lints (needless-type deny))
   (exported-tasks ledelint))
