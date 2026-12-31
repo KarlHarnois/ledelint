@@ -118,9 +118,13 @@
 
 (defn value->role (value form names)
   (if (or (head-is? value "fn")
+          (rust-function? value)
           (contains? (:signed-routines names) (definition-name form)))
     (role/routine (routine-visibility form names))
     role/constant))
+
+(defn rust-function? (value)
+  (and (head-is? value "rust") (signature-of-fn? value)))
 
 (defn definition-name (form)
   (match (-> (children form) (tail 1) first)

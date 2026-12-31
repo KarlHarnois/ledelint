@@ -15,26 +15,6 @@
 
 (def broken-source (str "(defn total (order)\n"))
 
-(def process-id
-  (rust "std::process::id()" (fn () u32)))
-
-(def temp-directory
-  (rust "std::env::temp_dir().display().to_string()"
-    (fn () string)))
-
-(def current-directory
-  (rust "std::env::current_dir().map(|path| path.display().to_string()).unwrap_or_default()"
-    (fn () string)))
-
-(def run-raw-in
-  (rust "std::process::Command::new({0}).args({1}).current_dir({2}).output().map(|output| (output.status.code().unwrap_or(-1), (String::from_utf8_lossy(&output.stdout).to_string(), String::from_utf8_lossy(&output.stderr).to_string()))).map_err(|failure| failure.to_string())"
-    (fn ((ref str) (ref (vec string)) (ref str))
-      (result (pair i32 (pair string string)) string))))
-
-(def once
-  (rust "{{ static BUILT: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *BUILT.get_or_init({0}) }}"
-    (fn ((fn () bool)) bool)))
-
 (defstruct invocation
   :program string
   :args (vec string))
@@ -56,11 +36,22 @@
     (write-file! (as-str bad) (as-str dirty-source))
     root))
 
+(type write-file!
+  (fn ((ref str) (ref str)) unit))
+
+(def write-file!
+  (rust "{{ let path = std::path::Path::new({0}); if let Some(parent) = path.parent() {{ let _ = std::fs::create_dir_all(parent); }} let _ = std::fs::write(path, {1}); }}"
+    (fn ((ref str) (ref str)) unit)))
+
 (defn consumer-project-file ()
   (str "(defproject consumer :knave \"0.21.1\"\n"
        "  (libraries (ledelint :path \""
        (current-directory)
        "\")))\n"))
+
+(def current-directory
+  (rust "std::env::current_dir().map(|path| path.display().to_string()).unwrap_or_default()"
+    (fn () string)))
 
 (defn run-ledelint (root)
   (run-command (->invocation :program (str (binary))
@@ -72,6 +63,10 @@
 (defn binary ()
   (assert (once build-succeeds?))
   binary-path)
+
+(def once
+  (rust "{{ static BUILT: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *BUILT.get_or_init({0}) }}"
+    (fn ((fn () bool)) bool)))
 
 (defn build-succeeds? ()
   (match (run-command (->invocation :program (str "knave")
@@ -88,6 +83,11 @@
                       (as-str directory))
           output-of-raw))
 
+(def run-raw-in
+  (rust "std::process::Command::new({0}).args({1}).current_dir({2}).output().map(|output| (output.status.code().unwrap_or(-1), (String::from_utf8_lossy(&output.stdout).to_string(), String::from_utf8_lossy(&output.stderr).to_string()))).map_err(|failure| failure.to_string())"
+    (fn ((ref str) (ref (vec string)) (ref str))
+      (result (pair i32 (pair string string)) string))))
+
 (defn output-of-raw (raw)
   (let-match ((pair code (pair stdout stderr)) raw)
     (->run-output :code code :stdout stdout :stderr stderr)))
@@ -100,19 +100,19 @@
     (remove-directory! (as-str root))
     root))
 
+(def process-id
+  (rust "std::process::id()" (fn () u32)))
+
+(def temp-directory
+  (rust "std::env::temp_dir().display().to_string()"
+    (fn () string)))
+
 (type remove-directory!
   (fn ((ref str)) unit))
 
 (def remove-directory!
   (rust "drop(std::fs::remove_dir_all({0}))"
     (fn ((ref str)) unit)))
-
-(type write-file!
-  (fn ((ref str) (ref str)) unit))
-
-(def write-file!
-  (rust "{{ let path = std::path::Path::new({0}); if let Some(parent) = path.parent() {{ let _ = std::fs::create_dir_all(parent); }} let _ = std::fs::write(path, {1}); }}"
-    (fn ((ref str) (ref str)) unit)))
 
 (defn file-path (root name) (str root "/" name))
 

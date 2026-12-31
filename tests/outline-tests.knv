@@ -24,6 +24,14 @@
   (assert (= (unwrap-ok (roles "(type walk (fn (int) int))\n(def walk (rust \"{0}\" (fn (int) int)))"))
              (vec role/signature (role/routine visibility/private)))))
 
+(deftest def-of-a-rust-function-is-a-routine
+  (assert (= (unwrap-ok (roles "(def walk (rust \"{0}\" (fn (int) int)))"))
+             (vec (role/routine visibility/private)))))
+
+(deftest def-of-a-rust-value-is-a-constant
+  (assert (= (unwrap-ok (roles "(def limit (rust \"u64::MAX\" u64))"))
+             (vec role/constant))))
+
 (deftest test-forms-have-their-own-role
   (assert (= (unwrap-ok (roles "(deftest adds-one (assert true))"))
              (vec role/test))))
